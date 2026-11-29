@@ -1,14 +1,21 @@
 'use client';
 
 import React from 'react';
-import { Canvas } from '@react-three/fiber';
+
+import { useState, useRef } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Grid } from '@react-three/drei';
 import { useAtomValue } from 'jotai';
 import { cabinetAtom } from '@/store/cabinet';
 import { PlacedComponent } from '@/types/switchgear';
 import { MeshStandardMaterial } from 'three';
+import * as THREE from 'three'; 
+
+
+
 
 function EnclosureFrame({ width, height, depth }: { width: number; height: number; depth: number }) { 
+    
     const wallThickness = 0.02;
     const metalMaterial = (
         <meshStandardMaterial
@@ -59,9 +66,59 @@ function EnclosureFrame({ width, height, depth }: { width: number; height: numbe
 }
 
 
+interface CabinetDoor3DProps {
+    width: number;
+    height: number;
+    depth: number;
+    isOpen: boolean;
+    onToggle: () => void;
+}
+
+function CabinetDoor3D({ width, height, depth, isOpen, onToggle }: CabinetDoor3DProps) {
+    const doorGroupRef = useRef<THREE.Group>(null);
+    const targetRotation = isOpen ? -1.9 : 0;
+    const rotationY = isOpen ? -1.9 : 0;
+    useFrame((_, delta) => {
+        if (doorGroupRef.current) {
+            doorGroupRef.current.rotation.y = THREE.MathUtils.lerp(
+                doorGroupRef.current.rotation.y,
+                targetRotation,
+                delta * 4
+            );
+        }
+    });
+    return (
+    <group 
+      ref={doorGroupRef}
+      position={[-width / 2, 0, depth / 2]}
+    >
+      
+      <mesh position={[width / 2, 0, 0]}>
+        <boxGeometry args={[width, height - 0.04, 0.015]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.4} roughness={0.4} />
+      </mesh>
+
+      
+            <mesh position={[width - 0.05, 0, 0.015]}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onToggle();
+                  }}>
+                <boxGeometry args={[0.02, 0.12, 0.02]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.8} />
+                
+      </mesh>
+    </group>
+    )
+}
+
+
+
+
+
 export default function Cabinet3D() {
     const cabinet = useAtomValue(cabinetAtom);
-
+    const [isDoorOpen, setIsDoorOpen] = useState(false);        
     const width = cabinet.widthMm / 1000;
     const height = cabinet.heightMm / 1000;
     const depth = cabinet.depthMm / 1000;
@@ -83,6 +140,7 @@ export default function Cabinet3D() {
         }
     }
     function DinRail3D({ railWidth, yPosition, zRail, components }: DinRail3DProps) {
+        
         return (
             <group position={[0, yPosition, zRail]}>
             <mesh>
@@ -120,6 +178,11 @@ export default function Cabinet3D() {
         <div className="w-full h-full min-h-[600px] bg-slate-100 relative rounded-lg border border-slate-200 overflow-hidden flex flex-col">
             <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded border border-slate-300 text-xs font-mono text-slate-600 shadow-sm flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <button
+                    onClick={() => setIsDoorOpen(!isDoorOpen)}
+                    className='px-2.5 py-1 bg-slate-800 text-white rounded text-xs font-semibold hover: bg-slate-700 transition-colors cursor-pointer'>
+                    {isDoorOpen ? 'Close Door' : 'Open Door'}
+                </button>
                 <span>3D ENCLOSURE: Left Click + Drag to Orbit | Scroll to Zoom</span>
         </div>
     <Canvas
@@ -157,8 +220,17 @@ export default function Cabinet3D() {
                             zRail={zRail}
                             components={rail.components}
                         />
+                        
                     );
                 })}
+
+                <CabinetDoor3D
+                        width={width}
+                        height={height}
+                        depth={depth}
+                    isOpen={isDoorOpen}
+                    onToggle={() => setIsDoorOpen(!isDoorOpen)}
+                        />
     </Canvas>
     </div>
     );
