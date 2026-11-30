@@ -70,7 +70,7 @@ export const viewModeAtom = atom<'2d' | '3d'>('2d');
 export const searchQueryAtom = atom<string>('');
 export const selectedRailIdAtom = atom<string>('rail-2');
 export const selectedPhaseAtom = atom<Phase>('A');
-
+export const selectedComponentIdAtom = atom<string | null>(null);
 // History Stack Atom (past, present, future)
 interface HistoryState {
     past: Cabinet[];

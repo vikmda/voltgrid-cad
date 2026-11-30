@@ -1,18 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  Zap, 
-  RotateCcw, 
-  RotateCw, 
-  Layers, 
-  AlertTriangle, 
-  Gauge, 
-  Thermometer, 
-  Plus, 
-  Trash2, 
-  CheckCircle2, 
-  FileSpreadsheet, 
+import {
+  Zap,
+  RotateCcw,
+  RotateCw,
+  Layers,
+  AlertTriangle,
+  Gauge,
+  Thermometer,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  FileSpreadsheet,
   Search,
   SlidersHorizontal,
   Box
@@ -33,7 +33,8 @@ import {
   canRedoAtom,
   addComponentToRailAtom,
   removeComponentFromRailAtom,
-  cabinetCalculationsAtom
+  cabinetCalculationsAtom,
+  selectedComponentIdAtom
 } from '@/store/cabinet'
 import { useCadShortcuts } from '@/hooks/useCadShortcuts';
 import Cabinet3D from '@/components/Cabinet3D';
@@ -49,6 +50,7 @@ export default function VoltGridCADApp() {
   const [searchQuery, setSearchQuery] = useAtom(searchQueryAtom);
   const [selectedRailId, setSelectedRailId] = useAtom(selectedRailIdAtom);
   const [selectedPhase, setSelectedPhase] = useAtom(selectedPhaseAtom);
+  const selectedComponentId = useAtomValue(selectedComponentIdAtom);
 
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
@@ -70,7 +72,7 @@ export default function VoltGridCADApp() {
   } = useAtomValue(cabinetCalculationsAtom);
 
   // Фильтрация каталога по поисковой строке
-  const filteredCatalog = ABB_CATALOG.filter(c => 
+  const filteredCatalog = ABB_CATALOG.filter(c =>
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.id.toLowerCase().includes(searchQuery.toLowerCase())
@@ -88,6 +90,12 @@ export default function VoltGridCADApp() {
   const handleRemoveComponent = (railId: string, instanceId: string) => {
     removeComponent({ railId, instanceId });
   };
+
+
+  const selectedComponent = cabinet.rails
+    .flatMap(r => r.components)
+    .find(c => c.instanceId === selectedComponentId)
+
   return (
     <div className="flex flex-col h-screen bg-slate-100 text-slate-800 font-sans select-none overflow-hidden">
       {/* 1. TOP HEADER (ABB BRANDED LIGHT CAD) */}
@@ -110,60 +118,56 @@ export default function VoltGridCADApp() {
           <span>Main Incomer Limit: <strong className="text-red-600 font-mono font-bold">{cabinet.maxMainCurrentA}A</strong></span>
         </div>
 
-               {/* Top actions */}
+        {/* Top actions */}
         <div className="flex items-center gap-2">
           {/* Переключатель режимов 2D / 3D */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 mr-2">
             <button
               onClick={() => setViewMode('2d')}
-              className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${
-                viewMode === '2d' 
-                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200' 
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
+              className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${viewMode === '2d'
+                ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
+                : 'text-slate-500 hover:text-slate-800'
+                }`}
             >
               2D Layout (1)
             </button>
             <button
               onClick={() => setViewMode('3d')}
-              className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${
-                viewMode === '3d' 
-                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200' 
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
+              className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${viewMode === '3d'
+                ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
+                : 'text-slate-500 hover:text-slate-800'
+                }`}
             >
               3D Enclosure (2)
             </button>
           </div>
 
           {/* Живые кнопки Undo / Redo */}
-          <button 
+          <button
             disabled={!canUndo}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium transition-colors shadow-xs ${
-              canUndo 
-                ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer' 
-                : 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed'
-            }`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium transition-colors shadow-xs ${canUndo
+              ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer'
+              : 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed'
+              }`}
             onClick={() => undo()}
             title="Undo (Ctrl+Z)"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Undo</span>
           </button>
-          <button 
+          <button
             disabled={!canRedo}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium transition-colors shadow-xs ${
-              canRedo 
-                ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer' 
-                : 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed'
-            }`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium transition-colors shadow-xs ${canRedo
+              ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer'
+              : 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed'
+              }`}
             onClick={() => redo()}
             title="Redo (Ctrl+Y)"
           >
             <RotateCw className="h-3.5 w-3.5" />
             <span>Redo</span>
           </button>
-          <button 
+          <button
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-colors ml-2"
             onClick={() => alert(`BOM Export: ${totalModulesUsed} modules, Total: €${totalPriceEUR}`)}
           >
@@ -192,12 +196,12 @@ export default function VoltGridCADApp() {
                 className="w-full bg-slate-50 border border-slate-200 rounded pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-red-500 focus:bg-white transition-colors"
               />
             </div>
-            
+
             {/* Quick target rail & phase selector */}
             <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
               <span className="text-slate-500 font-medium">Mount on Rail:</span>
-              <select 
-                value={selectedRailId} 
+              <select
+                value={selectedRailId}
                 onChange={(e) => setSelectedRailId(e.target.value)}
                 className="bg-white border border-slate-200 text-slate-800 text-xs rounded px-2 py-1 outline-none focus:border-red-500"
               >
@@ -213,11 +217,10 @@ export default function VoltGridCADApp() {
                   <button
                     key={p}
                     onClick={() => setSelectedPhase(p)}
-                    className={`h-6 w-6 rounded font-mono text-xs font-bold transition-all border ${
-                      selectedPhase === p
-                        ? p === 'A' ? 'bg-amber-100 border-amber-500 text-amber-900' : p === 'B' ? 'bg-emerald-100 border-emerald-500 text-emerald-900' : 'bg-slate-200 border-slate-600 text-slate-900'
-                        : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
-                    }`}
+                    className={`h-6 w-6 rounded font-mono text-xs font-bold transition-all border ${selectedPhase === p
+                      ? p === 'A' ? 'bg-amber-100 border-amber-500 text-amber-900' : p === 'B' ? 'bg-emerald-100 border-emerald-500 text-emerald-900' : 'bg-slate-200 border-slate-600 text-slate-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+                      }`}
                   >
                     {p}
                   </button>
@@ -254,7 +257,7 @@ export default function VoltGridCADApp() {
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
-                
+
                 <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono">
                   <span className="font-bold text-slate-900">{item.ratedCurrent}A</span>
                   <span>{item.heatWatts}W</span>
@@ -269,125 +272,164 @@ export default function VoltGridCADApp() {
         <main className="flex-1 bg-slate-100 p-6 overflow-y-auto flex flex-col items-center">
           {viewMode === '2d' ? (
             <div className="w-full max-w-4xl bg-white border border-slate-300 rounded-lg p-6 shadow-sm flex flex-col gap-6 relative">
-            {/* Cabinet frame header */}
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <Box className="h-4 w-4 text-slate-600" />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Bay 01: Low-Voltage Switchgear Section (RAL 7035 Gray)
-                </span>
+              {/* Cabinet frame header */}
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div className="flex items-center gap-2">
+                  <Box className="h-4 w-4 text-slate-600" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Bay 01: Low-Voltage Switchgear Section (RAL 7035 Gray)
+                  </span>
+                </div>
+                <span className="text-xs text-slate-400 font-mono">Standard 35mm Perforated DIN Rails (EN 50022)</span>
               </div>
-              <span className="text-xs text-slate-400 font-mono">Standard 35mm Perforated DIN Rails (EN 50022)</span>
-            </div>
 
-            {/* DIN Rails rendering */}
-            <div className="space-y-6">
-              {cabinet.rails.map((rail) => {
-                const totalUnits = rail.components.reduce((acc, c) => acc + c.component.widthModules, 0);
-                const isSelected = rail.id === selectedRailId;
+              {/* DIN Rails rendering */}
+              <div className="space-y-6">
+                {cabinet.rails.map((rail) => {
+                  const totalUnits = rail.components.reduce((acc, c) => acc + c.component.widthModules, 0);
+                  const isSelected = rail.id === selectedRailId;
 
-                return (
-                  <div 
-                    key={rail.id}
-                    onClick={() => setSelectedRailId(rail.id)}
-                    className={`p-4 rounded border transition-all cursor-pointer ${
-                      isSelected 
-                        ? 'border-red-500 bg-slate-50/80 shadow-xs' 
+                  return (
+                    <div
+                      key={rail.id}
+                      onClick={() => setSelectedRailId(rail.id)}
+                      className={`p-4 rounded border transition-all cursor-pointer ${isSelected
+                        ? 'border-red-500 bg-slate-50/80 shadow-xs'
                         : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    {/* Rail header info */}
-                    <div className="flex items-center justify-between text-xs mb-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800">{rail.name}</span>
-                        {isSelected && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200 font-mono font-semibold">
-                            ACTIVE RAIL
-                          </span>
-                        )}
+                        }`}
+                    >
+                      {/* Rail header info */}
+                      <div className="flex items-center justify-between text-xs mb-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-800">{rail.name}</span>
+                          {isSelected && (
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200 font-mono font-semibold">
+                              ACTIVE RAIL
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-mono text-slate-500 text-[11px]">
+                          Rail Fill: <strong>{totalUnits} / {rail.capacityModules}</strong> modules ({Math.round((totalUnits / rail.capacityModules) * 100)}%)
+                        </span>
                       </div>
-                      <span className="font-mono text-slate-500 text-[11px]">
-                        Rail Fill: <strong>{totalUnits} / {rail.capacityModules}</strong> modules ({Math.round((totalUnits / rail.capacityModules) * 100)}%)
-                      </span>
-                    </div>
 
-                    {/* Physical DIN Rail with Mounted Components */}
-                    <div className="relative min-h-[105px] bg-slate-100 rounded border border-slate-300 p-2.5 flex items-center overflow-x-auto">
-                      {/* Galvanized steel DIN rail bar running behind components */}
-                      <div className="absolute left-0 right-0 h-4 bg-gradient-to-b from-slate-300 via-slate-200 to-slate-400 border-y border-slate-400/60 pointer-events-none" />
+                      {/* Physical DIN Rail with Mounted Components */}
+                      <div className="relative min-h-[105px] bg-slate-100 rounded border border-slate-300 p-2.5 flex items-center overflow-x-auto">
+                        {/* Galvanized steel DIN rail bar running behind components */}
+                        <div className="absolute left-0 right-0 h-4 bg-gradient-to-b from-slate-300 via-slate-200 to-slate-400 border-y border-slate-400/60 pointer-events-none" />
 
-                      {/* Mounted component blocks */}
-                      <div className="flex items-center gap-1.5 z-10">
-                        {rail.components.map((item) => {
-                          const widthPx = Math.max(item.component.widthModules * 46, 54);
-                          const phaseBorder = 
-                            item.phase === '3P' ? 'border-t-4 border-t-red-600' :
-                            item.phase === 'A' ? 'border-t-4 border-t-amber-500' :
-                            item.phase === 'B' ? 'border-t-4 border-t-emerald-500' :
-                            'border-t-4 border-t-slate-700';
+                        {/* Mounted component blocks */}
+                        <div className="flex items-center gap-1.5 z-10">
+                          {rail.components.map((item) => {
+                            const widthPx = Math.max(item.component.widthModules * 46, 54);
+                            const phaseBorder =
+                              item.phase === '3P' ? 'border-t-4 border-t-red-600' :
+                                item.phase === 'A' ? 'border-t-4 border-t-amber-500' :
+                                  item.phase === 'B' ? 'border-t-4 border-t-emerald-500' :
+                                    'border-t-4 border-t-slate-700';
 
-                          return (
-                            <div
-                              key={item.instanceId}
-                              style={{ width: `${widthPx}px` }}
-                              className={`h-22 rounded bg-white border border-slate-300 shadow-sm p-1.5 flex flex-col justify-between shrink-0 relative group transition-transform hover:-translate-y-0.5 ${phaseBorder}`}
-                            >
-                              {/* Top row: model & phase badge */}
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-mono font-bold text-[10px] text-slate-900 truncate">
-                                  {item.component.model.split(' ')[0]}
-                                </span>
-                                <span className="text-[9px] font-mono font-bold px-1 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                                  {item.phase}
-                                </span>
+                            return (
+                              <div
+                                key={item.instanceId}
+                                style={{ width: `${widthPx}px` }}
+                                className={`h-22 rounded bg-white border border-slate-300 shadow-sm p-1.5 flex flex-col justify-between shrink-0 relative group transition-transform hover:-translate-y-0.5 ${phaseBorder}`}
+                              >
+                                {/* Top row: model & phase badge */}
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="font-mono font-bold text-[10px] text-slate-900 truncate">
+                                    {item.component.model.split(' ')[0]}
+                                  </span>
+                                  <span className="text-[9px] font-mono font-bold px-1 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                    {item.phase}
+                                  </span>
+                                </div>
+
+                                {/* Center: Miniature breaker toggle switch visual */}
+                                <div className="flex flex-col items-center my-0.5">
+                                  <div className="w-2.5 h-4 bg-slate-800 rounded-xs mb-0.5" />
+                                  <span className="font-mono font-bold text-xs text-slate-900">
+                                    {item.component.ratedCurrent}A
+                                  </span>
+                                </div>
+
+                                {/* Bottom: Modules tag & delete button on hover */}
+                                <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono">
+                                  <span>{item.component.widthModules} DIN</span>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleRemoveComponent(rail.id, item.instanceId);
+                                    }}
+                                    className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 transition-opacity cursor-pointer"
+                                    title="Unmount component"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                </div>
                               </div>
+                            );
+                          })}
 
-                              {/* Center: Miniature breaker toggle switch visual */}
-                              <div className="flex flex-col items-center my-0.5">
-                                <div className="w-2.5 h-4 bg-slate-800 rounded-xs mb-0.5" />
-                                <span className="font-mono font-bold text-xs text-slate-900">
-                                  {item.component.ratedCurrent}A
-                                </span>
-                              </div>
-
-                              {/* Bottom: Modules tag & delete button on hover */}
-                              <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono">
-                                <span>{item.component.widthModules} DIN</span>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleRemoveComponent(rail.id, item.instanceId);
-                                  }}
-                                  className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 transition-opacity cursor-pointer"
-                                  title="Unmount component"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </button>
-                              </div>
+                          {/* Empty placeholder slots preview */}
+                          {rail.components.length === 0 && (
+                            <div className="text-xs text-slate-400 font-mono py-6 w-full text-center">
+                              Empty DIN Rail. Click &quot;+&quot; in catalog to mount ABB equipment.
                             </div>
-                          );
-                        })}
-
-                        {/* Empty placeholder slots preview */}
-                        {rail.components.length === 0 && (
-                          <div className="text-xs text-slate-400 font-mono py-6 w-full text-center">
-                            Empty DIN Rail. Click &quot;+&quot; in catalog to mount ABB equipment.
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
           ) : (
             <div className="w-full h-full flex-1 min-h-[600px]">
               <Cabinet3D />
             </div>
           )}
         </main>
+        {/* Active 3D Component Inspector */}
+        {selectedComponent ? (
+          <div className="p-3.5 rounded-lg border-2 border-blue-500 bg-blue-50/50 flex flex-col gap-2.5 transition-all shadow-xs">
+            <div className="flex items-center justify-between border-b border-blue-200 pb-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 font-mono">
+                Selected Component
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold">
+                Phase {selectedComponent.phase}
+              </span>
+            </div>
 
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 leading-tight">
+                {selectedComponent.component.name}
+              </h4>
+              <p className="text-xs font-mono text-slate-500 mt-0.5">
+                ABB {selectedComponent.component.model} ({selectedComponent.component.id})
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-1 border-t border-blue-100 text-[11px] font-mono">
+              <div>
+                <span className="text-slate-400 block text-[9px]">RATED</span>
+                <span className="font-bold text-slate-800">{selectedComponent.component.ratedCurrent}A</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[9px]">HEAT</span>
+                <span className="font-bold text-amber-700">{selectedComponent.component.heatWatts}W</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[9px]">PRICE</span>
+                <span className="font-bold text-slate-800">€{selectedComponent.component.price}</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-3 rounded-lg border border-dashed border-slate-300 text-slate-400 text-center text-xs font-mono">
+            Click any breaker in 3D to inspect properties
+          </div>
+        )}
         {/* RIGHT PANEL: TELEMETRY & SPECIFICATIONS (REVIT PROPERTIES STYLE) */}
         <aside className="w-80 border-l border-slate-200 bg-white p-4 flex flex-col gap-5 overflow-y-auto shrink-0">
           {/* Overload Alert Banner */}
@@ -426,9 +468,9 @@ export default function VoltGridCADApp() {
                   <span className="text-slate-600">{currentA}A / {cabinet.maxMainCurrentA}A</span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
-                  <div 
-                    className="h-full bg-amber-500 transition-all duration-300" 
-                    style={{ width: `${Math.min((currentA / cabinet.maxMainCurrentA) * 100, 100)}%` }} 
+                  <div
+                    className="h-full bg-amber-500 transition-all duration-300"
+                    style={{ width: `${Math.min((currentA / cabinet.maxMainCurrentA) * 100, 100)}%` }}
                   />
                 </div>
               </div>
@@ -440,9 +482,9 @@ export default function VoltGridCADApp() {
                   <span className="text-slate-600">{currentB}A / {cabinet.maxMainCurrentA}A</span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
-                  <div 
-                    className="h-full bg-emerald-500 transition-all duration-300" 
-                    style={{ width: `${Math.min((currentB / cabinet.maxMainCurrentA) * 100, 100)}%` }} 
+                  <div
+                    className="h-full bg-emerald-500 transition-all duration-300"
+                    style={{ width: `${Math.min((currentB / cabinet.maxMainCurrentA) * 100, 100)}%` }}
                   />
                 </div>
               </div>
@@ -454,9 +496,9 @@ export default function VoltGridCADApp() {
                   <span className="text-slate-600">{currentC}A / {cabinet.maxMainCurrentA}A</span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
-                  <div 
-                    className="h-full bg-slate-600 transition-all duration-300" 
-                    style={{ width: `${Math.min((currentC / cabinet.maxMainCurrentA) * 100, 100)}%` }} 
+                  <div
+                    className="h-full bg-slate-600 transition-all duration-300"
+                    style={{ width: `${Math.min((currentC / cabinet.maxMainCurrentA) * 100, 100)}%` }}
                   />
                 </div>
               </div>
