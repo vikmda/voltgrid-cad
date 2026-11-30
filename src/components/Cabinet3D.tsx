@@ -54,7 +54,7 @@ function EnclosureFrame({ width, height, depth }: { width: number; height: numbe
             </mesh>
             {/* 5. Нижний цоколь (темная опорная рама) */}
             <mesh position={[0, -height / 2 + 0.04, 0]}>
-                <boxGeometry args={[width, 0.08, depth]} />
+                <boxGeometry args={[width + 0.002, 0.08, depth + 0.002]} />
                 <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.5} />
             </mesh>
             {/* Красная фирменная полоса ABB на козырьке */}
@@ -215,7 +215,7 @@ export default function Cabinet3D() {
                 <directionalLight position={[-5, 5, -5]} intensity={0.5} />
 
                 <Grid
-                    position={[0, -height / 2, 0]}
+                    position={[0, -height / 2 - 0.001, 0]}
                     args={[10, 10]}
                     cellSize={0.2}
                     cellThickness={0.8}
