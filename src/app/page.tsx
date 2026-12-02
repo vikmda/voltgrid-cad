@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { ABB_CATALOG } from '@/data/components';
 import { Cabinet, ElectricalComponent, PlacedComponent, Phase } from '@/types/switchgear';
-
+import { checkCabinetStock } from '@/utils/stockChecker';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   cabinetAtom,
@@ -59,6 +59,9 @@ export default function VoltGridCADApp() {
   const addComponent = useSetAtom(addComponentToRailAtom);
   const removeComponent = useSetAtom(removeComponentFromRailAtom);
 
+  const [isCheckingStock, setIscheckedStock] = useState(false);
+  const [stockReport, setStockReport] = useState<string | null>(null);
+
   // 3. Автоматические расчеты (уже посчитаны в атоме!)
   const {
     totalCurrentPhaseA: currentA,
@@ -96,6 +99,20 @@ export default function VoltGridCADApp() {
     .flatMap(r => r.components)
     .find(c => c.instanceId === selectedComponentId)
 
+
+
+  async function handleCheckStock() {
+    try {
+      setIscheckedStock(true);
+      const ids = cabinet.rails
+        .flatMap(c => c.components)
+        .map(r => r.component.id);
+      const results = await checkCabinetStock(ids);
+      setStockReport(`In stock: ${results.available.length} | Timeout ${results.failedIds.length}`);
+    } finally {
+      setIscheckedStock(false);
+    }
+  }
   return (
     <div className="flex flex-col h-screen bg-slate-100 text-slate-800 font-sans select-none overflow-hidden">
       {/* 1. TOP HEADER (ABB BRANDED LIGHT CAD) */}
@@ -168,10 +185,25 @@ export default function VoltGridCADApp() {
             <span>Redo</span>
           </button>
           <button
+            disabled={isCheckingStock}
+            onClick={handleCheckStock}
+            className='flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:bg-slate-400 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer'
+          >
+            <span>{isCheckingStock ? 'Checking ABB...' : 'Check Stock'}</span>
+          </button>
+
+          {stockReport && (
+            <span className='text-[11px] font-mono px-2 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200'>
+              {stockReport}
+            </span>
+          )}
+          <button
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-colors ml-2"
             onClick={() => alert(`BOM Export: ${totalModulesUsed} modules, Total: €${totalPriceEUR}`)}
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
+
+
             <span>Export BOM</span>
           </button>
         </div>
