@@ -31,12 +31,12 @@ export function useCatalogSearch(query: string) {
       } finally {
         setIsLoading(false);
       }
-      return { results, isLoading, error };
+
     }
     loadData();
     return () => controller.abort();
 
   }, [query]);
-
+  return { results, isLoading, error };
 
 }
