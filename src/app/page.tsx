@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Zap,
   RotateCcw,
@@ -38,7 +38,7 @@ import {
 } from '@/store/cabinet'
 import { useCadShortcuts } from '@/hooks/useCadShortcuts';
 import Cabinet3D from '@/components/Cabinet3D';
-
+import { downloadBomCsv } from '@/utils/bomExporter';
 
 export default function VoltGridCADApp() {
   // 1. Активируем горячие клавиши (Ctrl+Z, Ctrl+Y, 1, 2)
@@ -75,10 +75,14 @@ export default function VoltGridCADApp() {
   } = useAtomValue(cabinetCalculationsAtom);
 
   // Фильтрация каталога по поисковой строке
-  const filteredCatalog = ABB_CATALOG.filter(c =>
-    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.id.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredCatalog = useMemo(
+    () =>
+      ABB_CATALOG.filter(
+        (c) =>
+          c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          c.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          c.id.toLowerCase().includes(searchQuery.toLowerCase())
+      ), [searchQuery]
   );
 
   // Обработчики добавления и удаления через Jotai
@@ -199,7 +203,7 @@ export default function VoltGridCADApp() {
           )}
           <button
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-colors ml-2"
-            onClick={() => alert(`BOM Export: ${totalModulesUsed} modules, Total: €${totalPriceEUR}`)}
+            onClick={() => downloadBomCsv(cabinet)}
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
 
