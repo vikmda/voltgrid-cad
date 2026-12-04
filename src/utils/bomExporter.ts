@@ -44,6 +44,6 @@ export function downloadBomCsv(cabinet: Cabinet): void {
     const a = document.createElement('a');
     a.href = url;
     a.download = 'voltgrid-bom.csv'
-    a.click();
+    a.click();а во
     URL.revokeObjectURL(url);
 }
