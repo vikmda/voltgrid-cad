@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Zap,
   RotateCcw,
@@ -39,7 +39,7 @@ import {
 import { useCadShortcuts } from '@/hooks/useCadShortcuts';
 import Cabinet3D from '@/components/Cabinet3D';
 import { downloadBomCsv } from '@/utils/bomExporter';
-
+import { ComponentInspector } from '@/components/ComponentInspector';
 export default function VoltGridCADApp() {
   // 1. Активируем горячие клавиши (Ctrl+Z, Ctrl+Y, 1, 2)
   useCadShortcuts();
@@ -50,7 +50,7 @@ export default function VoltGridCADApp() {
   const [searchQuery, setSearchQuery] = useAtom(searchQueryAtom);
   const [selectedRailId, setSelectedRailId] = useAtom(selectedRailIdAtom);
   const [selectedPhase, setSelectedPhase] = useAtom(selectedPhaseAtom);
-  const selectedComponentId = useAtomValue(selectedComponentIdAtom);
+  const [selectedComponentId, setSelectedComponentId] = useAtom(selectedComponentIdAtom);
 
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
@@ -117,6 +117,18 @@ export default function VoltGridCADApp() {
       setIscheckedStock(false);
     }
   }
+
+  const handleUnmountSelected = useCallback((instanceId: string) => {
+    const ownerRail = cabinet.rails.find((r) =>
+      r.components.some((c) => c.instanceId === instanceId)
+    );
+    if (!ownerRail) return;
+    removeComponent({ railId: ownerRail.id, instanceId });
+    setSelectedComponentId(null);
+  }, [cabinet.rails, removeComponent, setSelectedComponentId]);
+
+
+
   return (
     <div className="flex flex-col h-screen bg-slate-100 text-slate-800 font-sans select-none overflow-hidden">
       {/* 1. TOP HEADER (ABB BRANDED LIGHT CAD) */}
@@ -425,49 +437,13 @@ export default function VoltGridCADApp() {
             </div>
           )}
         </main>
-        {/* Active 3D Component Inspector */}
-        {selectedComponent ? (
-          <div className="p-3.5 rounded-lg border-2 border-blue-500 bg-blue-50/50 flex flex-col gap-2.5 transition-all shadow-xs">
-            <div className="flex items-center justify-between border-b border-blue-200 pb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 font-mono">
-                Selected Component
-              </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold">
-                Phase {selectedComponent.phase}
-              </span>
-            </div>
 
-            <div>
-              <h4 className="text-sm font-bold text-slate-900 leading-tight">
-                {selectedComponent.component.name}
-              </h4>
-              <p className="text-xs font-mono text-slate-500 mt-0.5">
-                ABB {selectedComponent.component.model} ({selectedComponent.component.id})
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 pt-1 border-t border-blue-100 text-[11px] font-mono">
-              <div>
-                <span className="text-slate-400 block text-[9px]">RATED</span>
-                <span className="font-bold text-slate-800">{selectedComponent.component.ratedCurrent}A</span>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-[9px]">HEAT</span>
-                <span className="font-bold text-amber-700">{selectedComponent.component.heatWatts}W</span>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-[9px]">PRICE</span>
-                <span className="font-bold text-slate-800">€{selectedComponent.component.price}</span>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="p-3 rounded-lg border border-dashed border-slate-300 text-slate-400 text-center text-xs font-mono">
-            Click any breaker in 3D to inspect properties
-          </div>
-        )}
         {/* RIGHT PANEL: TELEMETRY & SPECIFICATIONS (REVIT PROPERTIES STYLE) */}
         <aside className="w-80 border-l border-slate-200 bg-white p-4 flex flex-col gap-5 overflow-y-auto shrink-0">
+          <ComponentInspector
+            selectedComponent={selectedComponent}
+            onUnmount={handleUnmountSelected}
+          />
           {/* Overload Alert Banner */}
           {isOverloaded ? (
             <div className="p-3 rounded bg-red-50 border border-red-200 flex items-start gap-2.5 text-red-700 text-xs">
