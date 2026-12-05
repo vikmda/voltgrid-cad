@@ -115,6 +115,16 @@ export const undoAtom = atom(null, (get, set) => {
     });
 });
 
+export const loadCabinetAtom = atom(null, (_get, set, savedCabinet: Cabinet) => {
+    set(historyAtom, { past: [], present: savedCabinet, future: [] });
+});
+
+export const resetCabinetAtom = atom(null, (_get, set) => {
+    set(historyAtom, { past: [], present: INITIAL_CABINET, future: [] });
+    window.localStorage.removeItem('voltgrid_cabinet_v1');
+})
+
+
 export const redoAtom = atom(null, (get, set) => {
     const current = get(historyAtom);
     if (current.future.length === 0) return;

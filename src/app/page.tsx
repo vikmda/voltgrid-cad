@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   Zap,
   RotateCcw,
@@ -34,7 +34,9 @@ import {
   addComponentToRailAtom,
   removeComponentFromRailAtom,
   cabinetCalculationsAtom,
-  selectedComponentIdAtom
+  selectedComponentIdAtom,
+  loadCabinetAtom,
+  resetCabinetAtom
 } from '@/store/cabinet'
 import { useCadShortcuts } from '@/hooks/useCadShortcuts';
 import Cabinet3D from '@/components/Cabinet3D';
@@ -52,6 +54,8 @@ export default function VoltGridCADApp() {
   const [selectedPhase, setSelectedPhase] = useAtom(selectedPhaseAtom);
   const [selectedComponentId, setSelectedComponentId] = useAtom(selectedComponentIdAtom);
 
+  const setLoadCabinet = useSetAtom(loadCabinetAtom);
+  const resetCabinet = useSetAtom(resetCabinetAtom);
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
   const canUndo = useAtomValue(canUndoAtom);
@@ -129,6 +133,30 @@ export default function VoltGridCADApp() {
 
 
 
+
+
+
+  useEffect(() => {
+    const saved = localStorage.getItem('voltgrid_cabinet_v1')
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as Cabinet;
+        setLoadCabinet(parsed);
+      } catch { }
+    }
+  }, [setLoadCabinet]);
+
+
+
+
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('voltgrid_cabinet_v1', JSON.stringify(cabinet));
+    } catch { }
+
+  }, [cabinet]);
+
   return (
     <div className="flex flex-col h-screen bg-slate-100 text-slate-800 font-sans select-none overflow-hidden">
       {/* 1. TOP HEADER (ABB BRANDED LIGHT CAD) */}
@@ -200,6 +228,18 @@ export default function VoltGridCADApp() {
             <RotateCw className="h-3.5 w-3.5" />
             <span>Redo</span>
           </button>
+
+          <button
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-xs font-medium text-slate-700 transition-colors shadow-xs cursor-pointer"
+            onClick={() => resetCabinet()}
+            title="Reset Cabinet to Factory Defaults"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reset</span>
+          </button>
+
+
+
           <button
             disabled={isCheckingStock}
             onClick={handleCheckStock}
