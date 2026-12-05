@@ -63,6 +63,8 @@ export default function VoltGridCADApp() {
   const addComponent = useSetAtom(addComponentToRailAtom);
   const removeComponent = useSetAtom(removeComponentFromRailAtom);
 
+  const [isHydrated, setIsHydrated] = useState(false);
+
   const [isCheckingStock, setIscheckedStock] = useState(false);
   const [stockReport, setStockReport] = useState<string | null>(null);
 
@@ -142,6 +144,7 @@ export default function VoltGridCADApp() {
       try {
         const parsed = JSON.parse(saved) as Cabinet;
         setLoadCabinet(parsed);
+        setIsHydrated(true);
       } catch { }
     }
   }, [setLoadCabinet]);
@@ -151,11 +154,12 @@ export default function VoltGridCADApp() {
 
 
   useEffect(() => {
+    if (!isHydrated) return;
     try {
       localStorage.setItem('voltgrid_cabinet_v1', JSON.stringify(cabinet));
     } catch { }
 
-  }, [cabinet]);
+  }, [cabinet, isHydrated]);
 
   return (
     <div className="flex flex-col h-screen bg-slate-100 text-slate-800 font-sans select-none overflow-hidden">
