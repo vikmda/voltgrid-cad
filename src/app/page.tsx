@@ -43,8 +43,9 @@ import { useCadShortcuts } from '@/hooks/useCadShortcuts';
 import Cabinet3D from '@/components/Cabinet3D';
 import { downloadBomCsv } from '@/utils/bomExporter';
 import { ComponentInspector } from '@/components/ComponentInspector';
+import { useDebounce } from '@/hooks/useDebounce';
 export default function VoltGridCADApp() {
-  // 1. Активируем горячие клавиши (Ctrl+Z, Ctrl+Y, 1, 2)
+  // (Ctrl+Z, Ctrl+Y, 1, 2)
   useCadShortcuts();
 
   // 2. Достаем состояние и экшены из Jotai
@@ -68,7 +69,7 @@ export default function VoltGridCADApp() {
   const addComponent = useSetAtom(addComponentToRailAtom);
   const removeComponent = useSetAtom(removeComponentFromRailAtom);
   const autoBalance = useSetAtom(autoBalancePhasesAtom);
-
+  const debouncedSearch = useDebounce(searchQuery, 250);
 
   // 3. Автоматические расчеты (уже посчитаны в атоме!)
   const {
@@ -87,10 +88,10 @@ export default function VoltGridCADApp() {
     () =>
       ABB_CATALOG.filter(
         (c) =>
-          c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          c.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          c.id.toLowerCase().includes(searchQuery.toLowerCase())
-      ), [searchQuery]
+          c.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+          c.model.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+          c.id.toLowerCase().includes(debouncedSearch.toLowerCase())
+      ), [debouncedSearch]
   );
 
   // Обработчики добавления и удаления через Jotai
