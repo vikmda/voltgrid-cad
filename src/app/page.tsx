@@ -36,7 +36,8 @@ import {
   cabinetCalculationsAtom,
   selectedComponentIdAtom,
   loadCabinetAtom,
-  resetCabinetAtom
+  resetCabinetAtom,
+  autoBalancePhasesAtom
 } from '@/store/cabinet'
 import { useCadShortcuts } from '@/hooks/useCadShortcuts';
 import Cabinet3D from '@/components/Cabinet3D';
@@ -53,6 +54,10 @@ export default function VoltGridCADApp() {
   const [selectedRailId, setSelectedRailId] = useAtom(selectedRailIdAtom);
   const [selectedPhase, setSelectedPhase] = useAtom(selectedPhaseAtom);
   const [selectedComponentId, setSelectedComponentId] = useAtom(selectedComponentIdAtom);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [isCheckingStock, setIscheckedStock] = useState(false);
+  const [stockReport, setStockReport] = useState<string | null>(null);
+
 
   const setLoadCabinet = useSetAtom(loadCabinetAtom);
   const resetCabinet = useSetAtom(resetCabinetAtom);
@@ -62,11 +67,8 @@ export default function VoltGridCADApp() {
   const canRedo = useAtomValue(canRedoAtom);
   const addComponent = useSetAtom(addComponentToRailAtom);
   const removeComponent = useSetAtom(removeComponentFromRailAtom);
+  const autoBalance = useSetAtom(autoBalancePhasesAtom);
 
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  const [isCheckingStock, setIscheckedStock] = useState(false);
-  const [stockReport, setStockReport] = useState<string | null>(null);
 
   // 3. Автоматические расчеты (уже посчитаны в атоме!)
   const {
@@ -515,7 +517,12 @@ export default function VoltGridCADApp() {
               <Gauge className="h-4 w-4 text-slate-600" />
               <span>Three-Phase Load Balance</span>
             </h3>
-
+            <button
+              onClick={() => autoBalance()}
+              className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 transition-colors cursor-pointer"
+            >
+              Auto-Balance
+            </button>
             <div className="space-y-3 font-mono text-xs">
               {/* Phase A */}
               <div>

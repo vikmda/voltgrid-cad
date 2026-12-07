@@ -1,6 +1,7 @@
 import { atom } from 'jotai';
 import { Cabinet, ElectricalComponent, Phase, CabinetCalculations } from '@/types/switchgear';
 import { ABB_CATALOG } from '@/data/components';
+import { balancedPhases } from '@/utils/phaseBalancer';
 
 // Initial state: standard ABB industrial enclosure configuration
 export const INITIAL_CABINET: Cabinet = {
@@ -124,6 +125,30 @@ export const resetCabinetAtom = atom(null, (_get, set) => {
     window.localStorage.removeItem('voltgrid_cabinet_v1');
 })
 
+export const autoBalancePhasesAtom = atom(null, (get, set) => {
+    const current = get(cabinetAtom)
+    const singlePhaseItems = current.rails
+        .flatMap((r) => r.components)
+        .filter((c) => c.phase !== '3P')
+        .map((c) => ({ id: c.instanceId, ratedCurrent: c.component.ratedCurrent }));
+
+    const balanced = balancedPhases(singlePhaseItems);
+
+    const phaseMap = new Map<string, Phase>();
+    balanced.A.forEach((id) => phaseMap.set(id, 'A'));
+    balanced.B.forEach((id) => phaseMap.set(id, 'B'));
+    balanced.C.forEach((id) => phaseMap.set(id, 'C'));
+
+
+    const updateRails = current.rails.map((rail) => ({
+        ...rail,
+        components: rail.components.map((item) => ({
+            ...item,
+            phase: phaseMap.get(item.instanceId) ?? item.phase,
+        })),
+    }));
+    set(cabinetAtom, { ...current, rails: updateRails })
+});
 
 export const redoAtom = atom(null, (get, set) => {
     const current = get(historyAtom);
@@ -243,6 +268,7 @@ export const cabinetCalculationsAtom = atom<CabinetCalculations>((get) => {
 
     const maxPhaseCurrent = Math.max(currentA, currentB, currentC);
     const isOverloaded = maxPhaseCurrent > cabinet.maxMainCurrentA;
+
 
     return {
         totalCurrentPhaseA: currentA,
