@@ -44,6 +44,7 @@ import Cabinet3D from '@/components/Cabinet3D';
 import { downloadBomCsv } from '@/utils/bomExporter';
 import { ComponentInspector } from '@/components/ComponentInspector';
 import { useDebounce } from '@/hooks/useDebounce';
+import { evaluateThermalStatus } from '@/utils/thermalCalculator';
 export default function VoltGridCADApp() {
   // (Ctrl+Z, Ctrl+Y, 1, 2)
   useCadShortcuts();
@@ -112,6 +113,8 @@ export default function VoltGridCADApp() {
     .flatMap(r => r.components)
     .find(c => c.instanceId === selectedComponentId)
 
+
+  const thermalReport = evaluateThermalStatus(totalHeatWatts);
 
 
   async function handleCheckStock() {
@@ -579,6 +582,19 @@ export default function VoltGridCADApp() {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2.5 rounded bg-slate-50 border border-slate-200">
                 <span className="text-slate-500 text-[10px] uppercase font-mono">Heat Output</span>
+
+                <div className={`p-2.5 rounded border text-xs ${thermalReport.level === 'CRITICAL'
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : thermalReport.level === 'WARNING'
+                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                  }`}>
+                  <div className="font-bold font-mono text-[10px] uppercase">
+                    Thermal Status: {thermalReport.level} ({thermalReport.fansRequired} fans)
+                  </div>
+                  <div className="text-[11px] mt-0.5">{thermalReport.recommendation}</div>
+                </div>
+
                 <p className="font-mono font-bold text-base text-slate-900 mt-0.5">{totalHeatWatts.toFixed(1)} W</p>
                 <span className="text-[10px] text-slate-400">Natural air flow</span>
               </div>
