@@ -11,14 +11,14 @@ export class AuditLogger {
 
   // 1. Logs a message after a delay
   logDelayed(message: string, delayMs: number) {
-    setTimeout(function () {
+    setTimeout(() => {
       console.log(`${this.prefix} (delayed) ${message}`);
     }, delayMs);
   }
 
   // 2. Schedules 3 numbered startup checks (expects: Check 0, Check 1, Check 2)
   runStartupChecks() {
-    for (var i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i++) {
       setTimeout(function () {
         console.log(`Startup check #${i}`);
       }, 100);
