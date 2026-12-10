@@ -39,6 +39,7 @@ import {
 import { useCadShortcuts } from '@/hooks/useCadShortcuts';
 import Cabinet3D from '@/components/Cabinet3D';
 import { downloadBomCsv } from '@/utils/bomExporter';
+import { parseCabinetJson } from '@/utils/cabinetValidator';
 import { ComponentInspector } from '@/components/ComponentInspector';
 export default function VoltGridCADApp() {
   // 1. Активируем горячие клавиши (Ctrl+Z, Ctrl+Y, 1, 2)
@@ -127,6 +128,32 @@ export default function VoltGridCADApp() {
     setSelectedComponentId(null);
   }, [cabinet.rails, removeComponent, setSelectedComponentId]);
 
+  function handleExportJson() {
+    const json = JSON.stringify(cabinet, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'voltgrid-bom.csv'
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleImportJson(e: React.ChangeEvent<HTMLInputElement>) {
+    const [loadCabinet, setLoadCabinet] = useState<Cabinet | null>(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const parsed = parseCabinetJson(text);
+    if (!parsed) {
+      alert('Invalid VoltGrid JSON file!');
+      return;
+    } else {
+      setLoadCabinet(parsed);
+    }
+  }
+
+
 
 
   return (
@@ -213,15 +240,26 @@ export default function VoltGridCADApp() {
               {stockReport}
             </span>
           )}
+          {/* Save JSON */}
           <button
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-colors ml-2"
-            onClick={() => downloadBomCsv(cabinet)}
+            onClick={handleExportJson}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shadow-xs transition-colors"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
-
-
-            <span>Export BOM</span>
+            <span>Save JSON</span>
           </button>
+
+          {/* Load JSON */}
+          <label className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer">
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <span>Load JSON</span>
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleImportJson}
+              className="hidden"
+            />
+          </label>
         </div>
       </header>
 
